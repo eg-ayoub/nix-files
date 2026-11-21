@@ -102,7 +102,7 @@
           };
           invidious-companion = {
             unit = "podman-invidious-companion.service";
-            url = "http://127.0.0.1:${toString cfg.companion-port}/companion/healthz";
+            url = "http://127.0.0.1:${toString cfg.companion-port}/healthz";
           };
         };
 
