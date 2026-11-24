@@ -25,6 +25,8 @@
       url = "github:Mic92/sops-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    musnix.url = "github:musnix/musnix";
   };
 
   outputs =

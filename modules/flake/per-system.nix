@@ -18,6 +18,9 @@
 
         # `nix run .#update-images`, also run weekly by the update-inputs workflow
         update-images = import ../../packages/update-images { inherit pkgs; };
+
+        # `nix build .#neural-amp-modeler-ui`, GUI for the NAM LV2 plugin
+        neural-amp-modeler-ui = pkgs.callPackage ../../packages/neural-amp-modeler-ui { };
       };
     };
 }

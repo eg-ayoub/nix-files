@@ -24,6 +24,7 @@
         ayoub-user
         networking
         audio
+        musnix
         locale
         nix
         update-reminder
@@ -60,13 +61,14 @@
         jellyfin-desktop
         obs
         vlc
+        carla
         discord
         element
         chromium
         steam
         deluge
         vpn
-        rpcs3
+        # rpcs3 # intentional: not needed for now
         lutris
         zen-browser
         gimp
