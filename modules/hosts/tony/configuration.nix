@@ -61,7 +61,7 @@
         jellyfin-desktop
         obs
         vlc
-        carla
+        bass
         discord
         element
         chromium

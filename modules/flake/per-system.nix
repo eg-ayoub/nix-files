@@ -21,6 +21,9 @@
 
         # `nix build .#neural-amp-modeler-ui`, GUI for the NAM LV2 plugin
         neural-amp-modeler-ui = pkgs.callPackage ../../packages/neural-amp-modeler-ui { };
+
+        # `nix build .#carla-wrapped`, carla wrapped with extra libraries for plugins.
+        carla-wrapped = pkgs.callPackage ../../packages/carla { };
       };
     };
 }
