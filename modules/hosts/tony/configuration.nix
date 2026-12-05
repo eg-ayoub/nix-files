@@ -16,7 +16,7 @@
   };
 
   flake.nixosModules.hostTony =
-    { pkgs, ... }:
+    { ... }:
     {
 
       imports = with self.nixosModules; [
@@ -84,8 +84,6 @@
       app.discord.itf = "wlp9s0";
 
       hardware.enableAllFirmware = true;
-
-      boot.kernelPackages = pkgs.linuxPackages_latest;
 
       networking.hostName = "tony";
 
