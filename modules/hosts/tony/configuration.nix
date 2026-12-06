@@ -24,6 +24,7 @@
         ayoub-user
         networking
         audio
+        scarlett
         musnix
         locale
         nix
