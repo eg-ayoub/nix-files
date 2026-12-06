@@ -1,8 +1,13 @@
-{ ... }:
+{ self, ... }:
 {
   # imported by auto-upgrade, which also brings the health module
   flake.nixosModules.rollback =
-    { config, lib, ... }:
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
     let
       state = "/var/lib/auto-upgrade";
       profile = "/nix/var/nix/profiles/system";
@@ -38,6 +43,15 @@
           n=''${n#system-}
           echo "''${n%-link}"
         }
+        # sends a notification about the recovery to the ntfy topic in $NTFY_TOPIC, if it is set
+        notify() {
+          [ -n "$NTFY_TOPIC" ] || return 0
+          if curl -fsS -d "$1" "https://ntfy.sh/$NTFY_TOPIC"; then
+            echo "sent a notification to $NTFY_TOPIC"
+          else
+            echo "could not send the notification to $NTFY_TOPIC"
+          fi
+        }
         # makes generation $1 the default again and deletes generation $2: systemd-boot keeps the
         # entries of the last 2 generations, which must not include a failed one
         go_back() {
@@ -47,7 +61,15 @@
       '';
     in
     {
+      imports = [ self.nixosModules.sops ];
+
       config = {
+        # the ntfy topic, encrypted: the rollback units read it as $NTFY_TOPIC
+        sops.secrets."ntfy.env" = {
+          sopsFile = ../../../secrets/ntfy.env;
+          format = "dotenv";
+        };
+
         # a new boot entry gets 3 attempts; one that never reaches boot-complete.target is skipped in
         # favour of the previous generation
         boot.loader.systemd-boot.bootCounting.enable = true;
@@ -128,10 +150,14 @@
             description = "Go back for good to the generation booted after a failed one";
             wantedBy = [ "multi-user.target" ];
             unitConfig.RequiresMountsFor = [ entries ];
-            path = [ config.nix.package ];
+            path = [
+              config.nix.package
+              pkgs.curl
+            ];
             serviceConfig = {
               Type = "oneshot";
               StateDirectory = "auto-upgrade";
+              EnvironmentFile = config.sops.secrets."ntfy.env".path;
             };
             script = ''
               ${functions}
@@ -155,6 +181,7 @@
               go_back "$good" "$failed"
               "$booted/bin/switch-to-configuration" boot
               log_event "generation $failed failed its boot checks and was deleted; generation $good runs (journalctl -b -1 -u health-check-boot)"
+              notify "${config.networking.hostName}: generation $failed failed its boot checks and was rolled back to generation $good"
             '';
           };
 
@@ -163,10 +190,14 @@
             # it switches the system itself, so the switch must neither restart nor stop it
             restartIfChanged = false;
             unitConfig.X-StopOnRemoval = false;
-            path = [ config.nix.package ];
+            path = [
+              config.nix.package
+              pkgs.curl
+            ];
             serviceConfig = {
               Type = "oneshot";
               StateDirectory = "auto-upgrade";
+              EnvironmentFile = config.sops.secrets."ntfy.env".path;
             };
             script = ''
               ${functions}
@@ -191,6 +222,7 @@
                 result="$result, which is unhealthy too"
               fi
               log_event "the upgrade failed and was $result (journalctl -u nixos-upgrade -u auto-upgrade-rollback)"
+              notify "${config.networking.hostName}: the upgrade failed and was $result"
             '';
           };
         };
