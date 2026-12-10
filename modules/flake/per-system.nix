@@ -16,6 +16,13 @@
           pi-agent = inputs'.llm-agents.packages.pi;
         };
 
+        # `nix build .#vibe`, same wrapper as pi around llm-agents' mistral-vibe
+        vibe = import ../../packages/vibe {
+          inherit pkgs;
+          inherit (pkgs) lib;
+          vibe = inputs'.llm-agents.packages.mistral-vibe;
+        };
+
         # `nix run .#update-images`, also run weekly by the update-inputs workflow
         update-images = import ../../packages/update-images { inherit pkgs; };
 

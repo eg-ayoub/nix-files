@@ -39,6 +39,7 @@
         zellij
         opencode
         pi
+        vibe
         openrgb
 
         # virt
