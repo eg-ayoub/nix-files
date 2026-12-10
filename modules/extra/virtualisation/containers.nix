@@ -1,8 +1,11 @@
 { ... }:
 {
+  # key: imported directly and via services (invidious, calibre-docker), so
+  # without it the module system applies it once per import site
   flake.nixosModules.containers =
     { pkgs, ... }:
     {
+      key = "containers";
       config = {
         virtualisation = {
           containers.enable = true;

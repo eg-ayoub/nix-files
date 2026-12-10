@@ -1,8 +1,11 @@
 { inputs, ... }:
 {
+  # key: imported by several services and by rollback, so without it the
+  # module system applies it once per import site
   flake.nixosModules.sops =
     { ... }:
     {
+      key = "sops";
       imports = [
         inputs.sops-nix.nixosModules.sops
       ];
