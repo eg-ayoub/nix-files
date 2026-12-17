@@ -283,7 +283,15 @@ load_plugins {
 web_client {
     font "monospace"
 }
- 
+
+// Options for the Zellij terminal window (`zellij terminal`). Its colors come
+// from the active theme: `text_unselected` and `terminal_colors` (see mywal).
+terminal {
+    font "JetBrainsMono Nerd Font Mono"
+    font_size 11
+    opacity 0.98
+}
+
 // Use a simplified UI without special fonts (arrow glyphs)
 // Options:
 //   - true

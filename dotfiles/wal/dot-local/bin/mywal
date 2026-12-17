@@ -98,6 +98,12 @@ c11 = rgb(c["color11"])
 c13 = rgb(c["color13"])
 c14 = rgb(c["color14"])
 
+ansi_names = ["black", "red", "green", "yellow", "blue", "magenta", "cyan", "white"]
+ansi_names += [f"bright_{n}" for n in ansi_names]
+terminal_colors = "\n".join(
+    f"            {name} {rgb(c[f'color{i}'])}" for i, name in enumerate(ansi_names)
+)
+
 theme = f"""\
 themes {{
     wal {{
@@ -224,6 +230,9 @@ themes {{
             player_8 {c13}
             player_9 {c11}
             player_10 {c14}
+        }}
+        terminal_colors {{
+{terminal_colors}
         }}
     }}
 }}
