@@ -2,14 +2,14 @@
 
 # inputs: {project} {file} {line} {column}
 
-term_exec="kitty"
+term_exec=(zellij terminal)
 nvim_exec="nvim"
 
 server_path="$1/godot-server.pipe"
 server_startup_delay=0.1
 
 start_server() {
-    "$term_exec" -e "$nvim_exec" --listen "$server_path"
+    "${term_exec[@]}" -e "$nvim_exec" --listen "$server_path"
 }
 
 open_file_in_server() {
