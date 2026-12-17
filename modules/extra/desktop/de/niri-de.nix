@@ -12,6 +12,13 @@
 
       config = {
         services.gnome.gnome-keyring.enable = true;
+        xdg.terminal-exec = {
+          enable = true;
+          settings.default = [
+            "dev.zellij.Zellij.desktop"
+            "kitty.desktop"
+          ];
+        };
         environment.systemPackages = [
           pkgs.adw-gtk3
           pkgs.adwaita-icon-theme
