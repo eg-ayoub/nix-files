@@ -205,10 +205,12 @@
               deployed=$(readlink -f ${profile})
               if [ "$deployed" = "$running" ]; then
                 log_event "the upgrade failed; nothing was deployed (journalctl -u nixos-upgrade)"
+                notify "${config.networking.hostName}: the upgrade failed; nothing was deployed (journalctl -u nixos-upgrade)"
                 exit 0
               fi
               if ! good=$(generation_of "$running"); then
                 log_event "the upgrade failed, and the previous system is unknown: not rolled back"
+                notify "${config.networking.hostName}: the upgrade failed, and the previous system is unknown: not rolled back"
                 exit 1
               fi
               failed=$(default_generation)
