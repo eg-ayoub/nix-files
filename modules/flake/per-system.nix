@@ -31,6 +31,9 @@
 
         # `nix build .#carla-wrapped`, carla wrapped with extra libraries for plugins.
         carla-wrapped = pkgs.callPackage ../../packages/carla { };
+
+        # `nix build .#jjazzlab`, backing-track generator (upstream portable bundle)
+        jjazzlab = pkgs.callPackage ../../packages/jjazzlab { };
       };
     };
 }

@@ -64,6 +64,7 @@
         obs
         vlc
         bass
+        jjazzlab
         discord
         element
         chromium
