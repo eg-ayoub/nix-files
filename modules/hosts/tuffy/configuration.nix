@@ -29,6 +29,7 @@
         wine
         terminal-toolbox
         zellij
+        presence-sound
 
         # virt
         containers
