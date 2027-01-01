@@ -43,7 +43,7 @@ pkgs.stdenv.mkDerivation {
   '';
 
   meta = {
-    description = "Manually enabled sparse presence sounds over PipeWire";
+    description = "Manually enabled presence-sound clusters and a morning alarm over PipeWire";
     mainProgram = "presence-sound";
   };
 }
