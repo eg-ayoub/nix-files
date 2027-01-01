@@ -20,7 +20,7 @@ import tempfile
 from collections.abc import Callable, Sequence
 
 DEFAULT_VOLUME = 0.25
-VOLUME_LIMIT = 0.5
+VOLUME_LIMIT = 1.0
 DEFAULT_QUIET_START = "22:00"
 DEFAULT_QUIET_END = "08:00"
 DEFAULT_MIN_GAP_MINUTES = 90

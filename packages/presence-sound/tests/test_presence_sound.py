@@ -158,7 +158,7 @@ class DecisionTests(unittest.TestCase):
 
     def test_settings_enforce_volume_cap_and_nonnegative_limits(self) -> None:
         for kwargs in (
-            {"volume": 0.51},
+            {"volume": 1.01},
             {"volume": -0.01},
             {"probability": 1.01},
             {"min_gap_minutes": -1},
@@ -166,7 +166,7 @@ class DecisionTests(unittest.TestCase):
         ):
             with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
                 presence.Settings(**kwargs)
-        self.assertEqual(presence.Settings(volume=0.5).volume, 0.5)
+        self.assertEqual(presence.Settings(volume=1.0).volume, 1.0)
 
 
 class StateTests(unittest.TestCase):
@@ -366,9 +366,15 @@ class PlayerTests(unittest.TestCase):
         )
 
     @mock.patch.object(presence.subprocess, "run")
+    def test_player_accepts_volume_at_cap(self, run: mock.Mock) -> None:
+        run.return_value = mock.Mock(returncode=0)
+        presence.play_clip(Path("keyboard.wav"), presence.VOLUME_LIMIT)
+        self.assertEqual(run.call_args.args[0][1], "--volume=1.000")
+
+    @mock.patch.object(presence.subprocess, "run")
     def test_player_rejects_volume_above_cap(self, run: mock.Mock) -> None:
         with self.assertRaises(ValueError):
-            presence.play_clip(Path("keyboard.wav"), 0.51)
+            presence.play_clip(Path("keyboard.wav"), 1.01)
         run.assert_not_called()
 
 
