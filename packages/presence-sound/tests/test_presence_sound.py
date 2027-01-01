@@ -439,14 +439,17 @@ class StateTests(unittest.TestCase):
 
 class AwayCommandTests(unittest.TestCase):
     @mock.patch.object(presence, "run_systemctl")
-    def test_on_persists_flag_and_starts_timers(self, systemctl: mock.Mock) -> None:
+    def test_on_persists_flag_and_starts_outputs(self, systemctl: mock.Mock) -> None:
         systemctl.return_value = mock.Mock(returncode=0, stdout="", stderr="")
         with tempfile.TemporaryDirectory() as temporary, mock.patch("builtins.print"):
             state_dir = Path(temporary)
             self.assertEqual(presence.change_away(state_dir, True), 0)
             self.assertTrue(presence.load_state(state_dir).enabled)
             systemctl.assert_called_once_with(
-                "start", "presence-sound.timer", "presence-sound-alarm.timer"
+                "start",
+                "presence-sound.timer",
+                "presence-sound-alarm.timer",
+                "presence-camera.service",
             )
 
     @mock.patch.object(presence, "run_systemctl")
@@ -461,6 +464,7 @@ class AwayCommandTests(unittest.TestCase):
             self.assertFalse(presence.load_state(state_dir).enabled)
             systemctl.assert_called_once_with(
                 "stop",
+                "presence-camera.service",
                 "presence-sound.service",
                 "presence-sound.timer",
                 "presence-sound-alarm.service",
@@ -475,6 +479,64 @@ class AwayCommandTests(unittest.TestCase):
             presence.save_state(state_dir, presence.State(enabled=True))
             self.assertEqual(presence.change_away(state_dir, False), 1)
             self.assertFalse(presence.load_state(state_dir).enabled)
+
+
+class CameraTests(unittest.TestCase):
+    def test_camera_command_execs_loopback_stream_when_enabled(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            state_dir = Path(temporary)
+            presence.save_state(state_dir, presence.State(enabled=True))
+            with (
+                mock.patch.object(presence, "default_state_dir", return_value=state_dir),
+                mock.patch.object(presence.os, "execvp") as execvp,
+                mock.patch.object(presence.logging, "basicConfig"),
+                mock.patch.dict(
+                    os.environ, {"PRESENCE_CAMERA_DEVICE": "/dev/video4"}, clear=True
+                ),
+            ):
+                result = presence.main(["camera"])
+
+            self.assertEqual(result, 0)
+            execvp.assert_called_once_with(
+                "ustreamer",
+                [
+                    "ustreamer",
+                    "--device=/dev/video4",
+                    "--host=127.0.0.1",
+                    "--port=8080",
+                ],
+            )
+
+    def test_camera_command_does_not_exec_when_off(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            with (
+                mock.patch.object(
+                    presence, "default_state_dir", return_value=Path(temporary)
+                ),
+                mock.patch.object(presence.os, "execvp") as execvp,
+                mock.patch.object(presence.logging, "basicConfig"),
+            ):
+                result = presence.main(["camera"])
+
+            self.assertEqual(result, 0)
+            execvp.assert_not_called()
+
+    def test_camera_command_reports_exec_errors(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            state_dir = Path(temporary)
+            presence.save_state(state_dir, presence.State(enabled=True))
+            with (
+                mock.patch.object(presence, "default_state_dir", return_value=state_dir),
+                mock.patch.object(
+                    presence.os, "execvp", side_effect=OSError("missing ustreamer")
+                ),
+                mock.patch.object(presence.logging, "basicConfig"),
+                self.assertLogs(level="ERROR") as logs,
+            ):
+                result = presence.main(["camera"])
+
+            self.assertEqual(result, 1)
+            self.assertIn("missing ustreamer", "\n".join(logs.output))
 
 
 class ManualPlaybackTests(unittest.TestCase):

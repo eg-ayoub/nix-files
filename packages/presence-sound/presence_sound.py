@@ -36,6 +36,9 @@ CLIP_GAP_LIMIT_SECONDS = 120.0
 # Ten-minute timer checks reach every target in this range before hour end.
 HOUR_MINUTE_SLOTS = 50
 PLAYER_TIMEOUT_SECONDS = 20
+DEFAULT_CAMERA_DEVICE = "/dev/video0"
+CAMERA_HOST = "127.0.0.1"
+CAMERA_PORT = 8080
 
 
 @dataclasses.dataclass(frozen=True)
@@ -473,6 +476,24 @@ def run_alarm(
     return "played"
 
 
+def run_camera(state_dir: Path) -> int:
+    """Exec the localhost-only webcam stream when away mode is enabled."""
+    if not load_state(state_dir).enabled:
+        logging.info("Camera skipped: away mode is off")
+        return 0
+
+    device = os.environ.get("PRESENCE_CAMERA_DEVICE", DEFAULT_CAMERA_DEVICE)
+    arguments = [
+        "ustreamer",
+        f"--device={device}",
+        f"--host={CAMERA_HOST}",
+        f"--port={CAMERA_PORT}",
+    ]
+    logging.info("Starting webcam stream on http://%s:%d", CAMERA_HOST, CAMERA_PORT)
+    os.execvp(arguments[0], arguments)
+    return 0
+
+
 def run_systemctl(*arguments: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         ["systemctl", "--user", *arguments],
@@ -488,11 +509,15 @@ def change_away(state_dir: Path, enabled: bool) -> int:
     set_enabled(state_dir, enabled)
     if enabled:
         result = run_systemctl(
-            "start", "presence-sound.timer", "presence-sound-alarm.timer"
+            "start",
+            "presence-sound.timer",
+            "presence-sound-alarm.timer",
+            "presence-camera.service",
         )
     else:
         result = run_systemctl(
             "stop",
+            "presence-camera.service",
             "presence-sound.service",
             "presence-sound.timer",
             "presence-sound-alarm.service",
@@ -506,12 +531,11 @@ def change_away(state_dir: Path, enabled: bool) -> int:
         return 1
 
     if enabled:
-        print(
-            "Away mode on; the timers are running. "
-            "Day/night clusters and the 08:00 alarm are enabled."
-        )
+        print("Away mode on; presence sounds and the localhost camera are enabled.")
     else:
-        print("Away mode off; playback is disabled and the setting survives reboots.")
+        print(
+            "Away mode off; sounds and camera are disabled and the setting survives reboots."
+        )
     return 0
 
 
@@ -549,13 +573,17 @@ def print_status(
     now = dt.datetime.now().astimezone()
     attempts = state.attempts if state.day == now.date().isoformat() else 0
 
-    timers = {}
-    for unit in ("presence-sound.timer", "presence-sound-alarm.timer"):
+    unit_states = {}
+    for unit in (
+        "presence-sound.timer",
+        "presence-sound-alarm.timer",
+        "presence-camera.service",
+    ):
         try:
             result = run_systemctl("is-active", unit)
-            timers[unit] = result.stdout.strip() or "unknown"
+            unit_states[unit] = result.stdout.strip() or "unknown"
         except (OSError, subprocess.SubprocessError) as error:
-            timers[unit] = f"unknown ({error})"
+            unit_states[unit] = f"unknown ({error})"
 
     if state.last_attempt is None:
         last_attempt = "never"
@@ -567,8 +595,10 @@ def print_status(
         )
 
     print(f"Away mode: {'on' if state.enabled else 'off'}")
-    print(f"Cluster timer: {timers['presence-sound.timer']}")
-    print(f"Alarm timer: {timers['presence-sound-alarm.timer']}")
+    print(f"Cluster timer: {unit_states['presence-sound.timer']}")
+    print(f"Alarm timer: {unit_states['presence-sound-alarm.timer']}")
+    print(f"Camera service: {unit_states['presence-camera.service']}")
+    print("Camera stream: localhost:8080 via Tailscale Serve")
     print(f"Day clips: {clips_dir} ({len(day_clips)} WAV files)")
     print(f"Night clips: {night_clips_dir} ({len(night_clips)} WAV files)")
     print(f"Alarm clips: {alarm_clips_dir} ({len(alarm_clips)} WAV files)")
@@ -592,14 +622,15 @@ def print_status(
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="presence-sound",
-        description="Local presence-sound clusters and a morning alarm, off by default.",
+        description="Local presence sounds and a localhost webcam, off by default.",
     )
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("run", help="run one scheduler check (used by the user timer)")
     commands.add_parser("alarm", help="play one morning alarm clip (used by the daily timer)")
-    commands.add_parser("on", help="enable away mode and start the user timers")
-    commands.add_parser("off", help="disable away mode and stop playback immediately")
-    commands.add_parser("status", help="show away mode, timer, clips, and playback limits")
+    commands.add_parser("camera", help="start the localhost webcam stream if away mode is on")
+    commands.add_parser("on", help="enable away mode and start presence outputs")
+    commands.add_parser("off", help="disable away mode and stop presence outputs immediately")
+    commands.add_parser("status", help="show away mode, units, camera, clips, and limits")
     test = commands.add_parser("test", help="play one explicit test clip, bypassing the schedule")
     test.add_argument("--clip", type=Path, help="play this WAV file instead of a random clip")
     test.add_argument(
@@ -625,6 +656,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             return change_away(state_dir, args.command == "on")
         except (OSError, subprocess.SubprocessError) as error:
             logging.error("Could not update away mode: %s", error)
+            return 1
+
+    if args.command == "camera":
+        try:
+            return run_camera(state_dir)
+        except OSError as error:
+            logging.error("Could not start camera: %s", error)
             return 1
 
     try:

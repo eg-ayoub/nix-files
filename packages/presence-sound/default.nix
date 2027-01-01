@@ -33,6 +33,7 @@ pkgs.stdenv.mkDerivation {
         lib.makeBinPath [
           pkgs.pipewire
           pkgs.systemd
+          pkgs.ustreamer
         ]
       } \
       --set PRESENCE_SOUND_TEST_CLIPS "$out/share/presence-sound/clips" \
@@ -43,7 +44,7 @@ pkgs.stdenv.mkDerivation {
   '';
 
   meta = {
-    description = "Manually enabled presence-sound clusters and a morning alarm over PipeWire";
+    description = "Manually enabled presence sounds and a localhost webcam stream";
     mainProgram = "presence-sound";
   };
 }
