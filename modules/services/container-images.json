@@ -2,7 +2,7 @@
   "calibre": {
     "repo": "quay.io/linuxserver.io/calibre",
     "tag": "latest",
-    "digest": "sha256:b5fe87a9d43d88f309972ab1a45a963883405ab35913d1d80854aeeb210e41a6"
+    "digest": "sha256:aa3b09eb53fb97caa3f6ef0c359fc93434ced9f6f89a26f6dd57296ae58da532"
   },
   "invidious-companion": {
     "repo": "quay.io/invidious/invidious-companion",
